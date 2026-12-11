@@ -35,6 +35,9 @@ if __name__ == "__main__":
     parser.add_argument("--output", required=True, help="output node-data JSON")
     args = parser.parse_args()
 
+    if len(args.alignment) != len(args.gene_names):
+        parser.error("--alignment and --gene-names must have the same number of entries")
+
     tree = Phylo.read(args.tree, "newick")
     distance_map = read_distance_map(args.map)
 
@@ -44,12 +47,24 @@ if __name__ == "__main__":
     for gene, alignment in alignments.items():
         for record in alignment:
             sequences_by_node_and_gene[record.name][gene] = str(record.seq)
+    sequences_by_node_and_gene = dict(sequences_by_node_and_gene)
+
+    expected_genes = set(args.gene_names)
+    missing = [
+        n.name for n in tree.find_clades()
+        if not expected_genes.issubset(sequences_by_node_and_gene.get(n.name, ()))
+    ]
+    if missing:
+        raise ValueError(
+            f"{len(missing)} tree node(s) missing from alignment(s) (e.g. {missing[:5]})"
+        )
 
     # Walk from the root, accumulating the per-branch distance on each edge.
     # Iterative preorder guarantees a parent is assigned before its children and,
     # unlike recursion, is safe for the deep trees ncov can produce.
-    cumulative = {tree.root.name: 0}
-    node_data = {tree.root.name: {args.attribute_name: 0}}
+    initial = 0 if distance_map.get("output_type") in ("integer", "int") else 0.0
+    cumulative = {tree.root.name: initial}
+    node_data = {tree.root.name: {args.attribute_name: initial}}
     for node in tree.find_clades(order="preorder"):
         for child in node.clades:
             branch_distance = get_distance_between_nodes(

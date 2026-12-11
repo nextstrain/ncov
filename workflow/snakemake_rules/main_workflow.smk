@@ -888,10 +888,10 @@ rule cumulative_distances:
     input:
         tree = rules.refine.output.tree,
         alignments = "results/{build_name}/translations/aligned.gene.S_withInternalNodes.fasta",
-        distance_maps = ["defaults/distance_maps/S1.json"]
+        distance_map = "defaults/distance_maps/S1.json"
     params:
         genes = 'S',
-        attribute_names = 'S1_mutations'
+        attribute_name = 'S1_mutations'
     output:
         node_data = "results/{build_name}/cumulative_distances.json"
     log:
@@ -904,8 +904,8 @@ rule cumulative_distances:
             --tree {input.tree} \
             --alignment {input.alignments} \
             --gene-names {params.genes} \
-            --map {input.distance_maps} \
-            --attribute-name {params.attribute_names} \
+            --map {input.distance_map} \
+            --attribute-name {params.attribute_name} \
             --output {output.node_data} 2>&1 | tee {log}
         """
 
